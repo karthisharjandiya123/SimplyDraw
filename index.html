@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SimplyDraw</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, sans-serif;
+      background: linear-gradient(180deg, #121212 0%, #181818 100%);
+      color: #f3f3f3;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 36px;
+    }
+
+    .container {
+      width: min(100%, 1100px);
+      background: #1f1f1f;
+      border: 1px solid #2e2e2e;
+      border-radius: 32px;
+      padding: 32px;
+      box-shadow: 0 26px 80px rgba(0, 0, 0, 0.45);
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 3vw, 3rem);
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+    }
+
+    .status {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: #242424;
+      border: 1px solid #373737;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+    }
+
+    .word-box {
+      background: #1f1f1f;
+      color: #fff;
+      border: 1px solid #333;
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .word-box strong {
+      display: block;
+      font-size: 1rem;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+
+    .word-label {
+      font-size: clamp(1.2rem, 2vw, 1.5rem);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fff;
+    }
+
+    .word-definition {
+      margin: 0;
+      color: #c1c1c1;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .reference-box {
+      background: #111;
+      border: 1px solid #2d2d2d;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 22px;
+      display: grid;
+      place-items: center;
+    }
+
+    .reference-box canvas {
+      width: 100%;
+      height: auto;
+      max-height: 180px;
+      background: #0d0d0d;
+      border-radius: 16px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 14px;
+      margin-bottom: 22px;
+      align-items: center;
+    }
+
+    .controls button,
+    .guess-input {
+      border: none;
+      border-radius: 18px;
+      padding: 16px 20px;
+      font-size: 1rem;
+      background: #232323;
+      color: #f7f7f7;
+      box-shadow: inset 0 0 0 1px #2f2f2f;
+    }
+
+    .controls button {
+      cursor: pointer;
+      min-width: 140px;
+      transition: background 0.16s ease, transform 0.16s ease;
+    }
+
+    .controls button:hover {
+      transform: translateY(-1px);
+      background: #2f2f2f;
+    }
+
+    .guess-input {
+      min-width: 240px;
+    }
+
+    .message {
+      min-height: 24px;
+      font-size: 0.95rem;
+      color: #d0d0d0;
+    }
+
+    .message.success {
+      color: #73d677;
+    }
+
+    .message.error {
+      color: #f04848;
+    }
+
+    .robot-comment {
+      margin-bottom: 18px;
+      padding: 16px 22px;
+      background: #242424;
+      border: 1px solid #2f2f2f;
+      border-radius: 20px;
+      font-size: 0.98rem;
+      color: #d2d2d2;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.6fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .scoreboard-panel {
+      background: #1b1b1b;
+      border: 1px solid #2a2a2a;
+      border-radius: 24px;
+      padding: 24px;
+      color: #e8e8e8;
+      min-height: 560px;
+      display: flex;
+      flex-direction: column;
+      justify-content: start;
+    }
+
+    .scoreboard-panel h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+      letter-spacing: 0.02em;
+      color: #f2f2f2;
+    }
+
+    .scoreboard-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: #c7c7c7;
+      font-size: 0.95rem;
+      display: grid;
+      gap: 10px;
+    }
+
+    .scoreboard-list li {
+      background: #171717;
+      border: 1px solid #2d2d2d;
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .scoreboard-list li span {
+      display: inline-block;
+      min-width: 70px;
+      font-weight: 600;
+      color: #f5f5f5;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 1px solid #333;
+      background: #f5f5f5;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    canvas {
+      width: 100%;
+      height: 560px;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      background: white;
+    }
+
+    .footer {
+      margin-top: 24px;
+      color: #bababa;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>SimplyDraw</h1>
+        <p style="margin: 6px 0 0; color: #bdbdbd;">Draw the current word in black marker and let the robot guess what you drew.</p>
+      </div>
+      <div class="status">
+        <div class="badge">Hearts: <span id="stars">10</span></div>
+        <div class="badge">Timer: <span id="timer">20</span>s</div>
+        <div class="badge">Words solved: <span id="solved">0</span></div>
+      </div>
+    </header>
+
+    <section class="word-box">
+      <strong>Draw this:</strong>
+      <div class="word-label" id="wordPrompt">loading...</div>
+    </section>
+
+    <div class="controls">
+      <button id="robotGuess">Ask robot to guess</button>
+      <button id="skipButton">Skip word</button>
+      <button id="eraseButton">Erase canvas</button>
+      <button id="restartButton">Restart</button>
+      <button id="openBrowserButton">Open in browser</button>
+    </div>
+
+    <div class="message" id="message"></div>
+    <div class="robot-comment" id="robotComment">Robot will describe the drawing while you draw.</div>
+
+    <div class="game-grid">
+      <div class="canvas-wrapper">
+        <canvas id="drawCanvas"></canvas>
+      </div>
+      <aside class="scoreboard-panel">
+        <h2>Reference sketch</h2>
+        <div class="reference-box">
+          <canvas id="referenceCanvas" width="280" height="180"></canvas>
+        </div>
+        <h2>Scoreboard</h2>
+        <ol id="scoreboardList" class="scoreboard-list"></ol>
+      </aside>
+    </div>
+
+    <div class="footer">Tip: use mouse or touch to draw in smooth black strokes. A wrong guess costs one heart.</div>
+  </div>
+
+  <script>
+    const words = [
+      'alchemy', 'archipelago', 'asteroid', 'autumn', 'backpack', 'beehive', 'bibliophile', 'billiards', 'blueprint', 'brontosaurus',
+      'cabinet', 'canyon', 'caravan', 'carousel', 'celestial', 'chameleon', 'champagne', 'chandelier', 'chapel', 'citrus',
+      'cobblestone', 'compass', 'coral', 'cottage', 'crystal', 'crescent', 'dandelion', 'dewdrop', 'dictionary', 'dinosaur',
+      'domino', 'eclipse', 'engineer', 'espresso', 'etching', 'falcon', 'festival', 'fireplace', 'fjord', 'foliage',
+      'fossil', 'galaxy', 'gazebo', 'geode', 'glacier', 'gondola', 'graffiti', 'harbor', 'hammock', 'harvest',
+      'hazelnut', 'horizon', 'hourglass', 'hummingbird', 'hydrangea', 'illustration', 'illusion', 'island', 'jaguar', 'jellyfish',
+      'jewel', 'journey', 'juggler', 'katana', 'kiln', 'labyrinth', 'lantern', 'lavender', 'leopard', 'library',
+      'lighthouse', 'lilac', 'marathon', 'marmalade', 'meadow', 'meteor', 'mosaic', 'mushroom', 'nectar', 'nightfall',
+      'nocturnal', 'notebook', 'octagon', 'opera', 'origami', 'orchid', 'panorama', 'parachute', 'passport', 'pendulum',
+      'pinecone', 'pixie', 'platinum', 'quartz', 'raven', 'renaissance', 'sapphire', 'satellite', 'seahorse', 'silhouette'
+    ];
+
+
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    const wordPrompt = document.getElementById('wordPrompt');
+    const referenceCanvas = document.getElementById('referenceCanvas');
+    const referenceCtx = referenceCanvas.getContext('2d');
+    const robotGuess = document.getElementById('robotGuess');
+    const skipButton = document.getElementById('skipButton');
+    const eraseButton = document.getElementById('eraseButton');
+    const restartButton = document.getElementById('restartButton');
+    const openBrowserButton = document.getElementById('openBrowserButton');
+    const message = document.getElementById('message');
+    const starsEl = document.getElementById('stars');
+    const solvedEl = document.getElementById('solved');
+    const timerEl = document.getElementById('timer');
+    const scoreboardList = document.getElementById('scoreboardList');
+
+    let currentWord = '';
+    let stars = 10;
+    let solved = 0;
+    let drawing = false;
+    let lastPos = null;
+    let timer = 20;
+    let timerInterval = null;
+    let hasDrawnThisRound = false;
+
+    function resizeCanvas() {
+      const wrapper = canvas.parentElement;
+      const width = wrapper.clientWidth;
+      const height = 520;
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      canvas.width = width * window.devicePixelRatio;
+      canvas.height = height * window.devicePixelRatio;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#000';
+      ctx.clearRect(0, 0, width, height);
+      if (imageData) {
+        ctx.putImageData(imageData, 0, 0);
+      }
+    }
+
+    function pickWord() {
+      const next = words[Math.floor(Math.random() * words.length)];
+      currentWord = next;
+      wordPrompt.textContent = next;
+      message.textContent = '';
+      message.className = 'message';
+      drawReference(next);
+      startTimer();
+    }
+
+    function updateStatus() {
+      starsEl.textContent = stars;
+      solvedEl.textContent = solved;
+    }
+
+    function addScoreboardEntry(text, type = '') {
+      const entry = document.createElement('li');
+      entry.textContent = text;
+      if (type) entry.classList.add(type);
+      scoreboardList.prepend(entry);
+      while (scoreboardList.children.length > 8) {
+        scoreboardList.removeChild(scoreboardList.lastChild);
+      }
+    }
+
+    function updateTimerDisplay() {
+      timerEl.textContent = timer;
+    }
+
+    function clearTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function handleTimerExpired() {
+      if (!hasDrawnThisRound) {
+        stars -= 1;
+        updateStatus();
+        if (stars <= 0) {
+          showMessage(`Time is up and you did not draw. Game over.`, 'error');
+          robotGuess.disabled = true;
+          skipButton.disabled = true;
+          eraseButton.disabled = true;
+          wordPrompt.textContent = 'game over';
+          clearTimer();
+          return;
+        }
+
+        showMessage('Time is up! You did not draw in time, so you lose a heart.', 'error');
+        addScoreboardEntry(`Timeout: no drawing in 20 seconds`, 'error');
+        setTimeout(() => {
+          pickWord();
+          clearBoard();
+        }, 1200);
+        return;
+      }
+
+      showMessage('Time is up! Nice work drawing quickly.', 'success');
+    }
+
+    function startTimer() {
+      clearTimer();
+      timer = 20;
+      hasDrawnThisRound = false;
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        timer -= 1;
+        updateTimerDisplay();
+        if (timer <= 0) {
+          clearTimer();
+          handleTimerExpired();
+        }
+      }, 1000);
+    }
+
+    function clearBoard() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function showMessage(text, type = '') {
+      message.textContent = text;
+      message.className = type ? `message ${type}` : 'message';
+    }
+
+    function robotGuessAction() {
+      const correctChance = 0.35 + solved * 0.02;
+      const guessCorrect = Math.random() < Math.min(correctChance, 0.7);
+      const guess = guessCorrect ? currentWord : words.filter((w) => w !== currentWord)[Math.floor(Math.random() * (words.length - 1))];
+
+      if (guess === currentWord) {
+        solved += 1;
+        updateStatus();
+        showMessage(`Robot guessed "${guess}" correctly! Generating the next word...`, 'success');
+        setTimeout(() => {
+          pickWord();
+          clearBoard();
+        }, 900);
+        return;
+      }
+
+      stars -= 1;
+      updateStatus();
+      if (stars <= 0) {
+        showMessage(`Game over. Robot failed and the word was "${currentWord}". Reload to play again.`, 'error');
+        robotGuess.disabled = true;
+        skipButton.disabled = true;
+        eraseButton.disabled = true;
+        wordPrompt.textContent = 'game over';
+        return;
+      }
+
+      showMessage(`Robot guessed "${guess}" and missed. ${stars} heart${stars === 1 ? '' : 's'} remaining.`, 'error');
+      addScoreboardEntry(`Missed guess: ${guess} (word was ${currentWord})`, 'error');
+    }
+
+    function skipWord() {
+      showMessage(`Skipped "${currentWord}". Generating a new word...`, 'success');
+      addScoreboardEntry(`Skipped word: ${currentWord}`, 'success');
+      setTimeout(() => {
+        pickWord();
+        clearBoard();
+      }, 500);
+    }
+
+    function restartGame() {
+      addScoreboardEntry('Game restarted', 'success');
+      clearTimer();
+      stars = 10;
+      solved = 0;
+      updateStatus();
+      robotGuess.disabled = false;
+      skipButton.disabled = false;
+      eraseButton.disabled = false;
+      showMessage('Game restarted. Draw the next word within 20 seconds!', 'success');
+      clearBoard();
+      pickWord();
+    }
+
+    function drawReference(word) {
+      referenceCtx.clearRect(0, 0, referenceCanvas.width, referenceCanvas.height);
+      referenceCtx.save();
+      referenceCtx.translate(referenceCanvas.width / 2, referenceCanvas.height / 2);
+      referenceCtx.scale(0.9, 0.9);
+      referenceCtx.strokeStyle = '#d3d3d3';
+      referenceCtx.lineWidth = 4;
+      referenceCtx.lineCap = 'round';
+      referenceCtx.lineJoin = 'round';
+
+      const drawShape = (drawFn) => {
+        referenceCtx.beginPath();
+        drawFn(referenceCtx);
+        referenceCtx.stroke();
+      };
+
+      const fillShape = (drawFn) => {
+        referenceCtx.beginPath();
+        drawFn(referenceCtx);
+        referenceCtx.fillStyle = '#2f2f2f';
+        referenceCtx.fill();
+      };
+
+      const rect = (x, y, w, h) => referenceCtx.rect(x, y, w, h);
+      const circle = (x, y, r) => referenceCtx.arc(x, y, r, 0, Math.PI * 2);
+      const line = (x1, y1, x2, y2) => {
+        referenceCtx.moveTo(x1, y1);
+        referenceCtx.lineTo(x2, y2);
+      };
+
+      const wordBounds = (x,y,w,h) => ({x,y,w,h});
+      const drawHouse = () => {
+        fillShape((c) => rect(-60, 0, 120, 80));
+        drawShape((c) => { c.moveTo(-70, 0); c.lineTo(0, -70); c.lineTo(70, 0); });
+      };
+      const drawCircle = () => drawShape((c) => circle(0, 0, 50));
+      const drawLeaf = () => fillShape((c) => { c.moveTo(0,-20); c.bezierCurveTo(20,-30,40,-10,0,40); c.bezierCurveTo(-30,10,-5,-20,0,-20); });
+      const drawStar = () => {
+        const outer = 42;
+        for (let i = 0; i < 5; i++) {
+          const a = i * 2 * Math.PI / 5 - Math.PI / 2;
+          const b = a + Math.PI / 5;
+          if (i === 0) referenceCtx.moveTo(Math.cos(a)*outer, Math.sin(a)*outer);
+          else referenceCtx.lineTo(Math.cos(a)*outer, Math.sin(a)*outer);
+          referenceCtx.lineTo(Math.cos(b)*(outer*0.4), Math.sin(b)*(outer*0.4));
+        }
+        referenceCtx.closePath();
+      };
+      const drawBridge = () => { fillShape((c)=>rect(-50,0,100,16)); drawShape((c)=>{ line(-50,0,30,-30); line(50,0,-30,-30); }); };
+
+      switch (word) {
+        case 'apple':
+          fillShape((c) => circle(0, 4, 40));
+          drawShape((c) => { c.moveTo(-8, -40); c.lineTo(-4, -58); });
+          drawShape((c) => { c.moveTo(-4, -58); c.lineTo(10, -64); });
+          drawShape((c) => { c.moveTo(10, -64); c.lineTo(22, -50); });
+          break;
+        case 'house': case 'cottage': case 'chapel': case 'library': case 'lighthouse':
+          drawHouse();
+          break;
+        case 'cat': case 'jaguar': case 'leopard':
+          drawShape((c) => circle(0, 10, 36));
+          drawShape((c) => { line(-35, 8, -45, 22); line(35, 8, 45, 22); });
+          drawShape((c) => { c.moveTo(-16, 18); c.lineTo(-10, 5); c.lineTo(-2, 18); });
+          drawShape((c) => { c.moveTo(16, 18); c.lineTo(10, 5); c.lineTo(2, 18); });
+          break;
+        case 'rocket': case 'asteroid':
+          drawShape((c) => { c.moveTo(-24, 20); c.lineTo(0,-60); c.lineTo(24,20); c.closePath(); });
+          drawShape((c) => circle(0, -16, 12));
+          break;
+        case 'tree': case 'dandelion': case 'hydrangea': case 'lavender': case 'orchid': case 'sunflower': case 'meadow':
+          drawShape((c) => rect(-12, 10, 24, 70));
+          fillShape((c) => circle(0, -20, 36));
+          break;
+        case 'guitar':
+          fillShape((c) => { c.moveTo(-24,-20); c.bezierCurveTo(-60,-28,-56,50,-22,60); c.bezierCurveTo(4,70,30,34,30,0); c.bezierCurveTo(30,-34,4,-70,-24,-20); });
+          drawShape((c) => line(-8,-38,18,-60));
+          break;
+        case 'flower':
+          for (let i=0;i<6;i++) drawShape((c)=>{ const a=i*Math.PI/3; c.ellipse(Math.cos(a)*25, Math.sin(a)*22, 18, 22, a, 0, Math.PI*2); });
+          drawShape((c)=> circle(0,0,18));
+          break;
+        case 'cake':
+          fillShape((c)=>rect(-40,10,80,40));
+          fillShape((c)=>rect(-40,-10,80,20));
+          drawShape((c)=>{ line(-20,-10,-20,-30); line(0,-10,0,-30); line(20,-10,20,-30); });
+          break;
+        case 'boat':
+          fillShape((c)=>{ c.moveTo(-55,20); c.lineTo(55,20); c.lineTo(35,40); c.lineTo(-35,40); c.closePath(); });
+          drawShape((c)=>line(0,20,0,-40));
+          drawShape((c)=>line(0,-40,20,-10));
+          break;
+        case 'sun': case 'star': case 'crescent': case 'moon': case 'meteor': case 'galaxy': case 'satellite': case 'eclipse':
+          if (word==='crescent') {
+            drawShape((c)=>{ c.arc(0,0,38,0.3,Math.PI*1.7); c.arc(10,0,32,Math.PI*1.7,0.3,true); });
+          } else if (word === 'sun') {
+            drawStar();
+          } else if (word==='star') {
+            drawStar();
+          } else if (word==='moon') {
+            drawShape((c)=>circle(-5,0,38));
+            fillShape((c)=>circle(10,0,28));
+          } else if (word==='eclipse') {
+            fillShape((c)=>circle(0,0,42));
+            fillShape((c)=>circle(12,0,28));
+          } else {
+            drawShape((c)=>circle(0,0,36));
+          }
+          break;
+        case 'bicycle':
+          drawShape((c)=>circle(-34,28,22));
+          drawShape((c)=>circle(34,28,22));
+          drawShape((c)=>line(-12,10,12,10));
+          drawShape((c)=>line(-12,10,-30,28));
+          drawShape((c)=>line(12,10,30,28));
+          break;
+        case 'mountain':
+          drawShape((c)=>{ c.moveTo(-60,20); c.lineTo(-20,-50); c.lineTo(0,-20); c.lineTo(20,-40); c.lineTo(60,20); });
+          break;
+        case 'owl': case 'penguin': case 'seahorse': case 'raven':
+          drawShape((c)=>ellipse(0,0,32,46,0,0,Math.PI*2));
+          drawShape((c)=>circle(-12,-20,8));
+          drawShape((c)=>circle(12,-20,8));
+          break;
+        case 'clock':
+          drawShape((c)=>circle(0,0,40));
+          drawShape((c)=>line(0,0,0,-24));
+          drawShape((c)=>line(0,0,24,0));
+          break;
+        case 'boat':
+          drawShape((c)=>{ c.moveTo(-50,20); c.lineTo(0,-10); c.lineTo(50,20); c.lineTo(-50,20); });
+          break;
+        case 'umbrella':
+          drawShape((c)=>{ c.moveTo(-42,10); c.bezierCurveTo(-26,-45,-14,-45,0,-20); c.bezierCurveTo(14,-45,26,-45,42,10); });
+          drawShape((c)=>line(0,-20,0,40));
+          break;
+        case 'heart':
+          drawShape((c)=>{ c.moveTo(0,20); c.bezierCurveTo(-48,-14,-16,-70,0,-30); c.bezierCurveTo(16,-70,48,-14,0,20); });
+          break;
+        default:
+          drawShape((c)=>circle(0,0,40));
+          drawShape((c)=>line(-28,-28,28,28));
+          drawShape((c)=>line(-28,28,28,-28));
+          break;
+      }
+
+      referenceCtx.restore();
+    }
+
+    function getPointerPosition(event) {
+      const rect = canvas.getBoundingClientRect();
+      let x, y;
+      if (event.touches) {
+        x = event.touches[0].clientX - rect.left;
+        y = event.touches[0].clientY - rect.top;
+      } else {
+        x = event.clientX - rect.left;
+        y = event.clientY - rect.top;
+      }
+      return { x, y };
+    }
+
+    function startDraw(event) {
+      drawing = true;
+      lastPos = getPointerPosition(event);
+      if (!hasDrawnThisRound) {
+        hasDrawnThisRound = true;
+        showMessage('Great! You started drawing in time. Keep going.', 'success');
+      }
+    }
+
+    function endDraw() {
+      drawing = false;
+      lastPos = null;
+    }
+
+    function draw(event) {
+      if (!drawing) return;
+      event.preventDefault();
+      const pos = getPointerPosition(event);
+      if (!lastPos) {
+        lastPos = pos;
+      }
+      ctx.beginPath();
+      ctx.moveTo(lastPos.x, lastPos.y);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      lastPos = pos;
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+    });
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('mouseleave', endDraw);
+    canvas.addEventListener('touchend', endDraw);
+    canvas.addEventListener('touchcancel', endDraw);
+
+    robotGuess.addEventListener('click', robotGuessAction);
+    skipButton.addEventListener('click', skipWord);
+    restartButton.addEventListener('click', restartGame);
+    openBrowserButton.addEventListener('click', () => {
+      window.open(window.location.href, '_blank');
+    });
+    addScoreboardEntry('Game started', 'success');
+
+    eraseButton.addEventListener('click', () => {
+      clearBoard();
+      showMessage('Canvas cleared.', 'success');
+    });
+
+    resizeCanvas();
+    updateStatus();
+    pickWord();
+  </script>
+</body>
+</html>
